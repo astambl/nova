@@ -35,16 +35,25 @@ from updfmt import Upd, UpdError  # noqa: E402
 # --------------------------------------------------------------------------- the five-round AES codec (reused)
 
 def _load_aes5():
-    """Import NOVA's verified 5-round AES-128-CBC codec. Single source of truth: we never reimplement the cipher."""
+    """Import NOVA's verified 5-round AES-128-CBC codec. Single source of truth: we never reimplement the cipher.
+
+    Works two ways: inside the repo it finds installer/gx80inst/aes5.py; as a standalone bundle it uses an aes5.py
+    copied next to this script. Either way the cipher code is NOVA's own, byte-for-byte."""
     here = Path(__file__).resolve()
+    sibling = here.parent / "aes5.py"
+    if sibling.is_file():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("aes5", sibling)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
     for base in here.parents:
         cand = base / "installer" / "gx80inst" / "aes5.py"
         if cand.is_file():
             sys.path.insert(0, str(cand.parent.parent))
             from gx80inst import aes5  # type: ignore
             return aes5
-    raise SystemExit("error: could not find installer/gx80inst/aes5.py relative to this script "
-                     "(run it from inside the NOVA repository).")
+    raise SystemExit("error: could not find aes5.py next to this script or installer/gx80inst/aes5.py in the repo.")
 
 
 aes5 = _load_aes5()
